@@ -1,5 +1,5 @@
 # Scrimmagine
-*Built in 8 hours at the Indy Init Hackathon (Nov 2026) by Jai Barath and Nick Van Wagner
+*Built in 8 hours at the Indy Init Hackathon (Nov 2026) by Jai Barath and Nick Van Wagner*
 
 <img width="650" alt="scrimmagine" src="https://github.com/user-attachments/assets/d361c521-0829-43a5-8fbf-07366fd7411d" />
 
