@@ -1,16 +1,25 @@
----
-title: Scrimmagine
-emoji: 🏈
-colorFrom: green
-colorTo: yellow
-sdk: docker
-app_port: 8000
-pinned: false
----
+# Scrimmagine
+*Built in 8 hours at the Indy Init Hackathon (Nov 2026) by Jai Barath and Nick Van Wagner
 
-# Scrimmagine - Indy Init Hackathon Project
+<img width="650" alt="scrimmagine" src="https://github.com/user-attachments/assets/d361c521-0829-43a5-8fbf-07366fd7411d" />
 
 Call the plays at the biggest moments of real NFL games. Each day brings 6 scenarios: the final one-possession drive of a close 2024 or 2025 game. You pick run, short pass, deep pass, punt or field goal on every snap. Each call is simulated by sampling a real NFL play from the same situation, and you're scored against the real coach's drive using win probability added (WPA). An AI broadcast booth (Claude) reacts to every call, with offline template lines when no API key is set.
+
+## How we built it
+
+We used AI-assisted development with Claude Code for the backend and Claude Design for the UI. Before writing any code, we planned the system with UML (overview, class and sequence diagrams) and a design doc, so the AI tools were implementing a defined architecture. That gave the code clear boundaries between data loading, the win probability model, the play simulator, scenario selection and the API layer, with a pytest suite covering the simulator, turning-point finder and commentary fallback. After that, we kept iterating through system and acceptance testing, playing full drives end to end and refining the game based on what we found.
+
+Our win probability model, trained on nflverse play-by-play, lands within 0.043 of nflverse's own WP on average across 113 held-out games.
+
+## Tech stack
+
+- **Backend:** Python 3.13, FastAPI, Uvicorn, Pydantic
+- **Data and modeling:** pandas, PyArrow, scikit-learn, joblib, nflverse play-by-play (via nflreadpy)
+- **AI:** Anthropic Claude API for live broadcast commentary and scenario intros
+- **Frontend:** vanilla HTML, CSS and JavaScript with pixel-art sprites and sound effects
+- **Testing and deployment:** pytest, Docker
+
+**Try it:** run it locally with Docker in two commands, see [Run with Docker](#run-with-docker-from-the-repo-root).
 
 ## Repo layout
 
@@ -24,7 +33,7 @@ Call the plays at the biggest moments of real NFL games. Each day brings 6 scena
 | `sprites/`, `sound-effects/` | Pixel-art sprites and sounds, served at `/sprites` and `/sound-effects` |
 | `scrimmagine-mockups/` | UI mockups |
 | `Dockerfile` | One image with the backend, the frontend and pre-built data |
-| `Indy Init Design Doc.pdf` | Design document |
+| `Scrimmagine Design Doc.pdf` | Design document |
 
 There is no database: the server loads the play-by-play parquet and the WP model into memory once at startup. Each day's 6 scenarios are picked from that data automatically (see below).
 
@@ -140,7 +149,7 @@ curl -X POST http://localhost:8000/api/commentary -H "Content-Type: application/
   "wp_before": 0.5257, "wp_after": 0.4053}'
 ```
 
-## Simplifications to mention to judges
+## Design decisions and simplifications
 
 - **Clock:** 30 s for a run, completion or sack (15 s in the last 2 minutes of a half); 6 s for an incompletion, interception or kick, at any time.
 - **Scoring:** touchdowns are worth 7 (extra point assumed). After any score, the receiving team starts at its own 30.
