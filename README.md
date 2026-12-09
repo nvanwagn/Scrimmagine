@@ -17,9 +17,9 @@ Our win probability model, trained on nflverse play-by-play, lands within 0.043 
 - **Data and modeling:** pandas, PyArrow, scikit-learn, joblib, nflverse play-by-play (via nflreadpy)
 - **AI:** Anthropic Claude API for live broadcast commentary and scenario intros
 - **Frontend:** vanilla HTML, CSS and JavaScript with pixel-art sprites and sound effects
-- **Testing and deployment:** pytest, Docker
+- **Testing:** pytest
 
-**Try it:** run it locally with Docker in two commands, see [Run with Docker](#run-with-docker-from-the-repo-root).
+**Try it:** run it on localhost with Uvicorn, see [Play it on localhost](#play-it-on-localhost).
 
 ## Repo layout
 
@@ -32,7 +32,6 @@ Our win probability model, trained on nflverse play-by-play, lands within 0.043 
 | `frontend/` | Plain HTML/CSS/JS game client, served by the backend at `/` |
 | `sprites/`, `sound-effects/` | Pixel-art sprites and sounds, served at `/sprites` and `/sound-effects` |
 | `scrimmagine-mockups/` | UI mockups |
-| `Dockerfile` | One image with the backend, the frontend and pre-built data |
 | `Scrimmagine Design Doc.pdf` | Design document |
 
 There is no database: the server loads the play-by-play parquet and the WP model into memory once at startup. Each day's 6 scenarios are picked from that data automatically (see below).
@@ -75,7 +74,23 @@ Last sanity check: our WP vs nflverse `wp` on 113 held-out games, mean absolute 
 
 ## Play it on localhost
 
-The FastAPI server also serves the game itself (`frontend/` at `/`, plus `/sprites` and `/sound-effects`), so one command runs everything.
+Uvicorn runs the FastAPI server straight from your Python venv. The server also serves the game itself (`frontend/` at `/`, plus `/sprites` and `/sound-effects`), so one command runs everything.
+
+Quick start from a fresh clone (Windows PowerShell, from the repo root):
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m scripts.download_data
+python -m scripts.train_wp
+python -m uvicorn app.main:app --port 8000
+```
+
+Then open **http://localhost:8000**. Next time, only the last command is needed (after `cd backend` and activating the venv).
+
+Step by step:
 
 1. Do the setup and build the data above once. `backend/data/` should contain `pbp.parquet` and `wp_model.joblib`.
 2. From `backend/`, start the server with the venv's Python:
@@ -96,17 +111,6 @@ Troubleshooting:
 - **Open the game through the server, not a static file server** like VS Code Live Server. The frontend calls `/api/...` on the origin it was loaded from.
 - **No AI commentary**: without `ANTHROPIC_API_KEY` and `CLAUDE_MODEL` in `backend/.env`, the booth uses template lines. That's expected.
 - **No player names on the field or in the booth**: `backend/data/pbp.parquet` predates the name columns. Rerun `python -m scripts.download_data` and restart the server.
-
-## Run with Docker (from the repo root)
-
-The image builds the data during the build, so the container needs no setup:
-
-```powershell
-docker build -t scrimmagine --build-arg DATA_DATE=2026-11-07 .
-docker run --rm -p 8000:8000 scrimmagine
-```
-
-Then open http://localhost:8000. The daily set changes on its own; `DATA_DATE` only forces a fresh data download when you rebuild. Scenario intros built inside the image use templates because no API key is available at build time. To get live commentary, add `-e ANTHROPIC_API_KEY=... -e CLAUDE_MODEL=...` to `docker run`.
 
 ## Endpoints
 
